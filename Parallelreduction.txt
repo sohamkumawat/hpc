@@ -1,0 +1,132 @@
+•  Implement Min, Max, Sum and Average operations using Parallel Reduction.
+
+
+---------------Code :-----------------
+
+
+#include <iostream>
+#include <vector>
+#include <omp.h>
+#include <climits>
+
+using namespace std;
+
+void min_reduction(const vector<int>& arr) {
+    int min_value = INT_MAX;
+    #pragma omp parallel for reduction(min: min_value)
+    for (int i = 0; i < arr.size(); i++) {
+        if (arr[i] < min_value) min_value = arr[i];
+    }
+    cout << "Minimum value : " << min_value << "\n";
+}
+
+void max_reduction(const vector<int>& arr) {
+    int max_value = INT_MIN;
+    #pragma omp parallel for reduction(max: max_value)
+    for (int i = 0; i < arr.size(); i++) {
+        if (arr[i] > max_value) max_value = arr[i];
+    }
+    cout << "Maximum value : " << max_value << "\n";
+}
+
+void sum_reduction(const vector<int>& arr) {
+    long long sum = 0; 
+    #pragma omp parallel for reduction(+: sum)
+    for (int i = 0; i < arr.size(); i++) {
+        sum += arr[i];
+    }
+    cout << "Sum           : " << sum << "\n";
+}
+
+void average_reduction(const vector<int>& arr) {
+    long long sum = 0;
+    #pragma omp parallel for reduction(+: sum)
+    for (int i = 0; i < arr.size(); i++) {
+        sum += arr[i];
+    }
+    cout << "Average       : " << (double)sum / arr.size() << "\n";
+}
+
+int main() {
+    int n;
+    cout << "Enter the number of elements: ";
+    cin >> n;
+
+    if (n <= 0) {
+        cout << "Error: Array must have at least 1 element.\n";
+        return 1;
+    }
+
+    vector<int> arr(n);
+    cout << "Enter " << n << " elements:\n";
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    cout << "\n--- Parallel Reduction Results ---\n";
+    min_reduction(arr);
+    max_reduction(arr);
+    sum_reduction(arr);
+    average_reduction(arr);
+
+    return 0;
+}
+
+
+
+================================================
+-------------How to run code--------------------
+
+
+
+For Ubuntu (Linux Lab PC):
+
+Open the terminal and create the file: nano reduction.cpp
+
+Paste the code and save (Ctrl+O, Enter, Ctrl+X).
+
+Compile the code with the OpenMP flag:
+
+Bash
+g++ -fopenmp reduction.cpp -o reduction
+
+Bash
+./reduction
+
+
+For Windows (VS Code / Command Prompt):
+
+Save the code in a file named reduction.cpp.
+
+Compile using MinGW GCC:
+
+DOS
+g++ -fopenmp reduction.cpp -o reduction.exe
+
+DOS
+reduction.exe
+
+
+
+-======---======  Input & Output  ---===========---==
+
+
+.
+
+Input Format (What you type):
+
+Plaintext
+6
+15 8 23 4 42 16
+Expected Exact Output:
+
+Plaintext
+Enter the number of elements: 6
+Enter 6 elements:
+15 8 23 4 42 16
+
+--- Parallel Reduction Results ---
+Minimum value : 4
+Maximum value : 42
+Sum           : 108
+Average       : 18

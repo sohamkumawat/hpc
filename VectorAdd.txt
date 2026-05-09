@@ -1,0 +1,192 @@
+•  Write a CUDA Program for Addition of two large vectors.
+
+
+---------------Code :-----------------
+
+
+Here is the exact cell-by-cell breakdown. Just open a new Colab notebook, enable the GPU (Runtime -> Change runtime type -> GPU), and copy-paste these into separate cells:
+
+
+Cell 1: Check your CUDA Compiler
+Copy this into the first cell and run it to make sure your GPU is active:
+
+Bash
+!/usr/local/cuda/bin/nvcc --version
+
+
+
+Cell 2: Install the CUDA Plugin for Colab
+Create a new cell (+ Code), paste this, and run it to install the environment:
+
+Bash
+!pip install git+https://github.com/andreinechaev/nvcc4jupyter.git
+
+
+
+
+Cell 3: Load the Plugin
+Create a new cell, paste this, and run it to activate the plugin:
+
+Bash
+%load_ext nvcc_plugin
+
+
+
+
+Cell 4: Your Actual CUDA Code
+Create one final cell. The very first line must be %%cu. This "magic command" tells the Jupyter Notebook that everything below it is C++ CUDA code, not Python. Copy and paste this entire block and hit run:
+
+
+
+
+C++
+
+
+
+%%cu
+#include <iostream>
+#include <cuda_runtime.h>
+
+using namespace std;
+
+// CUDA Kernel to add elements of two arrays
+__global__ void addVectors(int* A, int* B, int* C, int n) {
+    // Calculate global thread ID
+    int i = blockIdx.x * blockDim.x + threadIdx.x; 
+    
+    // Boundary check (handles edge case where n is not a multiple of block size)
+    if (i < n) {
+        C[i] = A[i] + B[i];
+    }
+}
+
+int main() {
+    int n = 1000000; // 1 Million elements (Large Vector)
+    size_t size = n * sizeof(int);
+
+    // Host array pointers
+    int *h_A, *h_B, *h_C;
+    // Device array pointers
+    int *d_A, *d_B, *d_C;
+
+    // 1. Allocate memory on the Host (CPU)
+    h_A = new int[n];
+    h_B = new int[n];
+    h_C = new int[n];
+
+    // Initialize the vectors on Host
+    for (int i = 0; i < n; i++) {
+        h_A[i] = i;
+        h_B[i] = i * 2;
+    }
+
+    // 2. Allocate memory on the Device (GPU)
+    cudaMalloc(&d_A, size);
+    cudaMalloc(&d_B, size);
+    cudaMalloc(&d_C, size);
+
+    // 3. Copy data from Host to Device
+    cudaMemcpy(d_A, h_A, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_B, h_B, size, cudaMemcpyHostToDevice);
+
+    // 4. Define block size and grid size
+    int threadsPerBlock = 256;
+    // Ceiling division ensures all elements are covered even if n % 256 != 0
+    int blocksPerGrid = (n + threadsPerBlock - 1) / threadsPerBlock; 
+
+    // 5. Launch the CUDA Kernel
+    addVectors<<<blocksPerGrid, threadsPerBlock>>>(d_A, d_B, d_C, n);
+
+    // Wait for GPU to finish before accessing on host
+    cudaDeviceSynchronize(); 
+
+    // 6. Copy the result back from Device to Host
+    cudaMemcpy(h_C, d_C, size, cudaMemcpyDeviceToHost);
+
+    // 7. Verification (Test Case Check)
+    bool success = true;
+    for (int i = 0; i < n; i++) {
+        if (h_C[i] != h_A[i] + h_B[i]) {
+            success = false;
+            break;
+        }
+    }
+
+    if (success) {
+        cout << "SUCCESS! 1,000,000 vector elements added correctly on GPU.\n";
+        cout << "Sample Output (Index 50): " << h_A[50] << " + " << h_B[50] << " = " << h_C[50] << "\n";
+    } else {
+        cout << "ERROR: Vector addition failed!\n";
+    }
+
+    // 8. Free Device and Host Memory (Crucial for full marks)
+    cudaFree(d_A);
+    cudaFree(d_B);
+    cudaFree(d_C);
+    delete[] h_A;
+    delete[] h_B;
+    delete[] h_C;
+
+    return 0;
+}
+
+
+
+When you run Cell 4, the Jupyter Notebook will automatically compile the %%cu block in the background and print the SUCCESS! message and sample output directly below the cell!
+
+
+
+
+================================================
+-------------How to run code--------------------
+
+
+Option 1: On a College Lab PC (Ubuntu/Linux with an NVIDIA GPU)
+If your college has dedicated graphics cards in the lab, you will use the official NVIDIA CUDA Compiler (nvcc).
+
+Open the terminal and create the file:
+
+Bash
+nano vector_add.cu
+Paste the code and save it.
+
+Compile the CUDA program using the nvcc compiler:
+
+Bash
+nvcc -o vector_add vector_add.cu
+Execute the generated file:
+
+Bash
+./vector_add
+Option 2: On Google Colab (If your PC does not have an NVIDIA GPU)
+(This matches the exact steps provided in your CUDA steps.docx manual)
+
+Open Google Colab, go to Runtime -> Change Runtime type, and select GPU.
+
+Run !pip install git+https://github.com/andreinechaev/nvcc4jupyter.git in a cell to install the compiler.
+
+Run %load_ext nvcc_plugin in the next cell.
+
+Put %%cu at the very top line of a new cell, paste the entire C++ code directly below it, and click the Play/Run button.
+
+
+
+-======---======  Input & Output  ---===========---==
+
+
+
+Input Format (What you type):
+You do not need to type anything at runtime! The code automatically initializes two massive vectors (Array A and Array B) with 1,000,000 elements each.
+
+Array A is filled with [0, 1, 2, 3...]
+
+Array B is filled with [0, 2, 4, 6...]
+
+Expected Exact Output:
+The screen will verify that all 1 million calculations were performed simultaneously on the GPU and print a sample test case to prove the math is correct.
+
+Plaintext
+SUCCESS! 1,000,000 vector elements added correctly on GPU.
+Sample Output (Index 50): 50 + 100 = 150
+
+

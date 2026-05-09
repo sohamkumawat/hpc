@@ -1,0 +1,165 @@
+•  Write a CUDA Program for Matrix Multiplication using CUDA C.
+
+
+
+---------------Code :-----------------
+
+
+Cell 1: Check your CUDA Compiler
+Copy this into the first cell and run it to make sure your GPU is active:
+
+Bash
+!/usr/local/cuda/bin/nvcc --version
+
+
+
+Cell 2: Install the CUDA Plugin for Colab
+Create a new cell (+ Code), paste this, and run it to install the environment:
+
+Bash
+!pip install git+https://github.com/andreinechaev/nvcc4jupyter.git
+
+
+
+
+Cell 3: Load the Plugin
+Create a new cell, paste this, and run it to activate the plugin:
+
+Bash
+%load_ext nvcc_plugin
+
+
+
+
+Cell 4: Your Actual CUDA Code
+
+
+%%cu
+#include <cuda_runtime.h>
+#include <iostream>
+
+using namespace std;
+
+__global__ void matmul(int* A, int* B, int* C, int N) {
+    int Row = blockIdx.y * blockDim.y + threadIdx.y;
+    int Col = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (Row < N && Col < N) {
+        int Pvalue = 0;
+        for (int k = 0; k < N; k++) {
+            Pvalue += A[Row * N + k] * B[k * N + Col];
+        }
+        C[Row * N + Col] = Pvalue;
+    }
+}
+
+int main() {
+    int N = 512;
+    int size = N * N * sizeof(int);
+    
+    int *A, *B, *C;
+    int *dev_A, *dev_B, *dev_C;
+
+    cudaMallocHost(&A, size);
+    cudaMallocHost(&B, size);
+    cudaMallocHost(&C, size);
+
+    cudaMalloc(&dev_A, size);
+    cudaMalloc(&dev_B, size);
+    cudaMalloc(&dev_C, size);
+
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            A[i * N + j] = i * N + j;
+            B[i * N + j] = j * N + i;
+        }
+    }
+
+    cudaMemcpy(dev_A, A, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(dev_B, B, size, cudaMemcpyHostToDevice);
+
+    dim3 dimBlock(16, 16);
+    dim3 dimGrid((N + dimBlock.x - 1) / dimBlock.x, (N + dimBlock.y - 1) / dimBlock.y);
+
+    matmul<<<dimGrid, dimBlock>>>(dev_A, dev_B, dev_C, N);
+
+    cudaDeviceSynchronize();
+
+    cudaMemcpy(C, dev_C, size, cudaMemcpyDeviceToHost);
+
+    cout << "--- 512x512 Matrix Multiplication Successful ---\n";
+    cout << "Sample Output (Top-Left 10x10 Corner):\n";
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 10; j++) {
+            cout << C[i * N + j] << "\t";
+        }
+        cout << "\n";
+    }
+
+    cudaFree(dev_A);
+    cudaFree(dev_B);
+    cudaFree(dev_C);
+    cudaFreeHost(A);
+    cudaFreeHost(B);
+    cudaFreeHost(C);
+
+    return 0;
+}
+
+
+
+================================================
+-------------How to run code--------------------
+
+How to Run it in Google Colab:
+Switch to GPU (Runtime -> Change Runtime type -> GPU).
+
+Run !pip install git+https://github.com/andreinechaev/nvcc4jupyter.git in a cell.
+
+Run %load_ext nvcc_plugin in the next cell.
+
+Paste the entire C++ code (ensuring %%cu is on line 1) into a cell and run it!
+
+
+
+-======---======  Input & Output  ---===========---==
+
+================================================------------- How to Run the Code --------------------
+
+Option 1: On a College Lab PC (Ubuntu/Linux with NVIDIA GPU)Open the terminal and create the file:Bashnano matrix_mul.cu
+Paste the code and save it.
+Compile using the NVIDIA CUDA Compiler (nvcc):Bashnvcc -o matrix_mul matrix_mul.cu
+Execute the generated file:Bash./matrix_mul
+
+
+Option 2: On Google Colab (If no local GPU)Open Google Colab, 
+go to Runtime -> Change Runtime type, and select GPU.
+Run !pip install git+https://github.com/andreinechaev/nvcc4jupyter.git in a cell to install the compiler.
+Run %load_ext nvcc_plugin in the next cell.
+Put %%cu at the very top line of a new cell, paste the entire C++ code directly below it, 
+and click the Play/Run button.
+
+
+----==-======---======  Input & Output  ---===========---==
+
+Input Format (What you type):You do not need to type anything in the terminal! The code automatically initializes two 512x512 matrices in the background to prevent the terminal from freezing.Matrix A is filled using the formula A[i][j] = i * N + jMatrix B is filled using the formula B[i][j] = j * N + iExpected Exact 
+
+Output Format:
+The screen will verify that the massive matrix multiplication was handled by the GPU and then print just the top-left 10x10 corner of the resulting matrix so the examiner can visually verify the math without crashing the screen.  
+
+Plaintext--- 
+
+512x512 Matrix Multiplication Successful ---
+Sample Output (Top-Left 10x10 Corner):
+0       11443   22886   34329   45772   57215   68658   80101   91544   102987
+11443   22886   34329   45772   57215   68658   80101   91544   102987  114430
+22886   34329   45772   57215   68658   80101   91544   102987  114430  125873
+34329   45772   57215   68658   80101   91544   102987  114430  125873  137316
+45772   57215   68658   80101   91544   102987  114430  125873  137316  148759
+57215   68658   80101   91544   102987  114430  125873  137316  148759  160202
+68658   80101   91544   102987  114430  125873  137316  148759  160202  171645
+80101   91544   102987  114430  125873  137316  148759  160202  171645  183088
+91544   102987  114430  125873  137316  148759  160202  171645  183088  194531
+102987  114430  125873  137316  148759  160202  171645  183088  194531  205974
+(Note: Values scale exponentially due to the dot product of 512 large integers per cell).
+

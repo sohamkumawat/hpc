@@ -1,0 +1,502 @@
+1. •  Design and implement Parallel Breadth First Search and Depth First Search based on existing algorithms using OpenMP. Use a Tree or an undirected graph for BFS and DFS.
+
+
+========================  BFS: ==================================
+
+code :--
+
+
+
+#include <iostream>
+#include <vector>
+#include <omp.h>
+
+using namespace std;
+
+class Graph {
+    int V;
+    vector<vector<int>> adj;
+
+public:
+    Graph(int V) : V(V), adj(V) {}
+
+    void addEdge(int v, int w) {
+        adj[v].push_back(w);
+        adj[w].push_back(v);
+    }
+
+    void parallelBFS(int startNode) {
+        vector<bool> visited(V, false);
+        vector<int> current_level;
+
+        visited[startNode] = true;
+        current_level.push_back(startNode);
+
+        cout << "Parallel BFS Traversal: ";
+
+        while (!current_level.empty()) {
+            vector<int> next_level;
+
+            #pragma omp parallel
+            {
+                vector<int> local_next;
+                
+                #pragma omp for nowait
+                for (int i = 0; i < current_level.size(); i++) {
+                    int u = current_level[i];
+
+                    #pragma omp critical
+                    cout << u << " ";
+
+                    for (int v : adj[u]) {
+                        bool already_visited;
+                        #pragma omp critical
+                        {
+                            already_visited = visited[v];
+                            if (!already_visited)
+                                visited[v] = true;
+                        }
+
+                        if (!already_visited) {
+                            local_next.push_back(v);
+                        }
+                    }
+                }
+
+                #pragma omp critical
+                next_level.insert(next_level.end(), local_next.begin(), local_next.end());
+            }
+            current_level = next_level;
+        }
+        cout << endl;
+    }
+};
+
+int main() {
+    int n, m;
+    cout << "--- Parallel BFS ---\n";
+    cout << "Enter number of Nodes and Edges: ";
+    cin >> n >> m;
+
+    Graph g(n);
+
+    cout << "Enter pair of nodes for edges (u v): \n";
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        cin >> u >> v;
+        g.addEdge(u, v);
+    }
+
+    int start_node;
+    cout << "Enter Starting Node: ";
+    cin >> start_node;
+
+    cout << "\nRunning with " << omp_get_max_threads() << " threads...\n\n";
+
+    double start_time = omp_get_wtime();
+    g.parallelBFS(start_node);
+    double end_time = omp_get_wtime();
+
+    cout << "BFS Time taken: " << end_time - start_time << " seconds\n";
+
+    return 0;
+}
+
+
+
+
+
+######## How to run : -------------
+
+
+How to Compile and Run (Ubuntu Terminal)
+Compile: ```bash
+
+g++ -fopenmp bfs.cpp -o bfs
+
+Execute:
+
+Bash
+./bfs
+
+
+1. Compile the code:///(Windows)
+
+DOS
+g++ -fopenmp bfs.cpp -o bfs.exe
+
+(Note: You must include the -fopenmp flag to activate the parallel OpenMP directives.)
+
+2. Run the executable:
+
+DOS
+bfs.exe
+
+
+-----------Input===============
+
+-----------Output==============
+
+
+
+--- Parallel BFS ---
+Enter number of Nodes and Edges: 7 6
+Enter pair of nodes for edges (u v): 
+0 1
+0 2
+1 3
+1 4
+2 5
+2 6
+Enter Starting Node: 0
+
+Running with 8 threads...
+
+Parallel BFS Traversal: 0 1 2 3 4 5 6 
+BFS Time taken: 0.00134 seconds
+
+
+
+
+
+========================  DFS: ==================================
+
+code :--
+
+
+
+#include <iostream>
+#include <vector>
+#include <omp.h>
+
+using namespace std;
+
+class Graph {
+    int V;
+    vector<vector<int>> adj;
+
+public:
+    Graph(int V) : V(V), adj(V) {}
+
+    void addEdge(int v, int w) {
+        adj[v].push_back(w);
+        adj[w].push_back(v);
+    }
+
+    void parallelDFS(int startNode) {
+        vector<bool> visited(V, false);
+        cout << "Parallel DFS Traversal: ";
+
+        #pragma omp parallel
+        {
+            #pragma omp single
+            {
+                dfsRecursive(startNode, visited);
+            }
+        }
+        cout << endl;
+    }
+
+private:
+    void dfsRecursive(int u, vector<bool>& visited) {
+        bool should_visit = false;
+
+        #pragma omp critical
+        {
+            if (!visited[u]) {
+                visited[u] = true;
+                should_visit = true;
+            }
+        }
+
+        if (should_visit) {
+            #pragma omp critical
+            cout << u << " ";
+
+            for (int v : adj[u]) {
+                #pragma omp task
+                dfsRecursive(v, visited);
+            }
+        }
+    }
+};
+
+int main() {
+    int n, m;
+    cout << "--- Parallel DFS ---\n";
+    cout << "Enter number of Nodes and Edges: ";
+    cin >> n >> m;
+
+    Graph g(n);
+
+    cout << "Enter pair of nodes for edges (u v): \n";
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        cin >> u >> v;
+        g.addEdge(u, v);
+    }
+
+    int start_node;
+    cout << "Enter Starting Node: ";
+    cin >> start_node;
+
+    cout << "\nRunning with " << omp_get_max_threads() << " threads...\n\n";
+
+    double start_time = omp_get_wtime();
+    g.parallelDFS(start_node);
+    double end_time = omp_get_wtime();
+
+    cout << "DFS Time taken: " << end_time - start_time << " seconds\n";
+
+    return 0;
+}
+
+
+
+
+######## How to run : -------------
+
+
+How to Compile and Run (Ubuntu Terminal)
+Compile: ```bash
+g++ -fopenmp dfs.cpp -o dfs
+
+Execute:
+
+Bash
+./dfs
+
+
+1. Compile the code:///(Windows)
+
+DOS
+g++ -fopenmp dfs.cpp -o dfs.exe
+
+(Note: You must include the -fopenmp flag to activate the parallel OpenMP directives.)
+
+2. Run the executable:
+
+DOS
+dfs.exe
+
+
+
+-----------Input===============
+
+-----------Output==============
+
+
+--- Parallel DFS ---
+Enter number of Nodes and Edges: 7 6
+Enter pair of nodes for edges (u v): 
+0 1
+0 2
+1 3
+1 4
+2 5
+2 6
+Enter Starting Node: 0
+
+Running with 8 threads...
+
+Parallel DFS Traversal: 0 2 6 5 1 4 3 
+DFS Time taken: 0.00108 seconds
+
+
+
+
+
+
+
+===============================$$$   Combied bfsdfs===================================
+
+Code:
+
+#include <iostream>
+#include <vector>
+#include <omp.h>
+
+using namespace std;
+
+class Graph {
+    int V;
+    vector<vector<int>> adj;
+
+public:
+    Graph(int V) : V(V), adj(V) {}
+
+    void addEdge(int v, int w) {
+        adj[v].push_back(w);
+        adj[w].push_back(v); 
+    }
+
+    void parallelBFS(int startNode) {
+        vector<bool> visited(V, false);
+        vector<int> current_level;
+
+        visited[startNode] = true;
+        current_level.push_back(startNode);
+
+        cout << "Parallel BFS Traversal: ";
+
+        while (!current_level.empty()) {
+            vector<int> next_level;
+
+            #pragma omp parallel
+            {
+                vector<int> local_next; 
+                
+                #pragma omp for nowait
+                for (int i = 0; i < current_level.size(); i++) {
+                    int u = current_level[i];
+
+                    #pragma omp critical
+                    cout << u << " ";
+
+                    for (int v : adj[u]) {
+                        bool already_visited;
+                        #pragma omp critical
+                        {
+                            already_visited = visited[v];
+                            if (!already_visited)
+                                visited[v] = true;
+                        }
+
+                        if (!already_visited) {
+                            local_next.push_back(v);
+                        }
+                    }
+                }
+
+                #pragma omp critical
+                next_level.insert(next_level.end(), local_next.begin(), local_next.end());
+            }
+            current_level = next_level;
+        }
+        cout << endl;
+    }
+
+    void parallelDFS(int startNode) {
+        vector<bool> visited(V, false);
+        cout << "Parallel DFS Traversal: ";
+
+        #pragma omp parallel
+        {
+            #pragma omp single
+            {
+                dfsRecursive(startNode, visited);
+            }
+        }
+        cout << endl;
+    }
+
+private:
+    void dfsRecursive(int u, vector<bool>& visited) {
+        bool should_visit = false;
+
+        #pragma omp critical
+        {
+            if (!visited[u]) {
+                visited[u] = true;
+                should_visit = true;
+            }
+        }
+
+        if (should_visit) {
+            #pragma omp critical
+            cout << u << " ";
+
+            for (int v : adj[u]) {
+                #pragma omp task
+                dfsRecursive(v, visited);
+            }
+        }
+    }
+};
+
+int main() {
+    int n, m;
+    cout << "--- Parallel Graph Traversal (BFS & DFS) ---\n";
+    cout << "Enter number of Nodes and Edges: ";
+    cin >> n >> m;
+
+    Graph g(n);
+
+    cout << "Enter pair of nodes for edges (u v): \n";
+    for (int i = 0; i < m; i++) {
+        int u, v;
+        cin >> u >> v;
+        g.addEdge(u, v);
+    }
+
+    int start_node;
+    cout << "Enter Starting Node: ";
+    cin >> start_node;
+
+    cout << "\nRunning with " << omp_get_max_threads() << " threads...\n\n";
+
+    double start_bfs = omp_get_wtime();
+    g.parallelBFS(start_node);
+    double end_bfs = omp_get_wtime();
+    cout << "BFS Time taken: " << end_bfs - start_bfs << " seconds\n\n";
+
+    double start_dfs = omp_get_wtime();
+    g.parallelDFS(start_node);
+    double end_dfs = omp_get_wtime();
+    cout << "DFS Time taken: " << end_dfs - start_dfs << " seconds\n";
+
+    return 0;
+}
+
+
+
+
+
+######## How to run : -------------
+
+How to Compile and Run (Ubuntu Terminal)
+Compile: ```bash
+g++ -fopenmp bfsdfs.cpp -o bfsdfs
+
+Execute:
+
+Bash
+./bfsdfs
+
+
+1. Compile the code:///(Windows)
+
+DOS
+g++ -fopenmp bfsdfs.cpp -o bfsdfs.exe
+
+(Note: You must include the -fopenmp flag to activate the parallel OpenMP directives.)
+
+2. Run the executable:
+
+DOS
+bfsdfs.exe
+
+
+-----------Input===============
+
+-----------Output==============
+
+
+--- Parallel Graph Traversal (BFS & DFS) ---
+Enter number of Nodes and Edges: 7 6
+Enter pair of nodes for edges (u v): 
+0 1
+0 2
+1 3
+1 4
+2 5
+2 6
+Enter Starting Node: 0
+
+Running with 8 threads...
+
+Parallel BFS Traversal: 0 1 2 3 4 5 6 
+BFS Time taken: 0.00134 seconds
+
+Parallel DFS Traversal: 0 2 6 5 1 4 3 
+DFS Time taken: 0.00108 seconds

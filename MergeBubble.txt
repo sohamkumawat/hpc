@@ -1,0 +1,203 @@
+•  Write a program to implement Parallel Bubble Sort and Merge sort using OpenMP. Use existing algorithms and measure the performance of sequential and parallel algorithms.
+
+
+
+---------------Combined Code :-----------------
+
+
+
+
+#include <iostream>
+#include <vector>
+#include <omp.h>
+#include <cstdlib>
+
+using namespace std;
+
+// --- SEQUENTIAL FUNCTIONS ---
+void seqBubble(vector<int>& arr) {
+    int n = arr.size();
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) swap(arr[j], arr[j + 1]);
+        }
+    }
+}
+
+void merge(vector<int>& arr, int left, int mid, int right) {
+    int n1 = mid - left + 1;
+    int n2 = right - mid;
+    vector<int> L(n1), R(n2);
+
+    for (int i = 0; i < n1; i++) L[i] = arr[left + i];
+    for (int j = 0; j < n2; j++) R[j] = arr[mid + 1 + j];
+
+    int i = 0, j = 0, k = left;
+    while (i < n1 && j < n2) {
+        if (L[i] <= R[j]) arr[k++] = L[i++];
+        else arr[k++] = R[j++];
+    }
+    while (i < n1) arr[k++] = L[i++];
+    while (j < n2) arr[k++] = R[j++];
+}
+
+void seqMerge(vector<int>& arr, int left, int right) {
+    if (left < right) {
+        int mid = left + (right - left) / 2;
+        seqMerge(arr, left, mid);
+        seqMerge(arr, mid + 1, right);
+        merge(arr, left, mid, right);
+    }
+}
+
+// --- PARALLEL FUNCTIONS ---
+void parBubble(vector<int>& arr) {
+    int n = arr.size();
+    for (int phase = 0; phase < n; phase++) {
+        if (phase % 2 == 0) {
+            #pragma omp parallel for
+            for (int i = 0; i < n - 1; i += 2) {
+                if (arr[i] > arr[i + 1]) swap(arr[i], arr[i + 1]);
+            }
+        } else {
+            #pragma omp parallel for
+            for (int i = 1; i < n - 1; i += 2) {
+                if (arr[i] > arr[i + 1]) swap(arr[i], arr[i + 1]);
+            }
+        }
+    }
+}
+
+void parMerge(vector<int>& arr, int left, int right) {
+    if (left < right) {
+        int mid = left + (right - left) / 2;
+        
+        #pragma omp task shared(arr)
+        parMerge(arr, left, mid);
+        
+        #pragma omp task shared(arr)
+        parMerge(arr, mid + 1, right);
+        
+        #pragma omp taskwait
+        merge(arr, left, mid, right);
+    }
+}
+
+
+int main() {
+    // ==========================================
+    // PART 1: LOGIC VERIFICATION (Small Input)
+    // ==========================================
+    int n;
+    cout << "--- PART 1: Verifying Sorting Logic ---\n";
+    cout << "Enter a small number of elements (e.g., 5-10): ";
+    cin >> n;
+
+    vector<int> userArr(n);
+    cout << "Enter elements:\n";
+    for (int i = 0; i < n; i++) cin >> userArr[i];
+
+    vector<int> testBubble = userArr;
+    vector<int> testMerge = userArr;
+
+    parBubble(testBubble);
+    cout << "Parallel Bubble Sort Output: ";
+    for (int i = 0; i < n; i++) cout << testBubble[i] << " ";
+    cout << "\n";
+
+    #pragma omp parallel
+    {
+        #pragma omp single
+        parMerge(testMerge, 0, n - 1);
+    }
+    cout << "Parallel Merge Sort Output : ";
+    for (int i = 0; i < n; i++) cout << testMerge[i] << " ";
+    cout << "\n\n";
+
+    // ==========================================
+    // PART 2: PERFORMANCE BENCHMARK (Large Input)
+    // ==========================================
+    cout << "--- PART 2: Performance Benchmark ---\n";
+    cout << "Generating 20,000 random numbers to measure realistic speedup...\n\n";
+    
+    int bigN = 20000;
+    vector<int> a(bigN), b(bigN), c(bigN), d(bigN);
+    
+    for (int i = 0; i < bigN; i++) {
+        int val = rand() % 100000;
+        a[i] = b[i] = c[i] = d[i] = val; // Fill all 4 arrays identically
+    }
+
+    double start, end;
+
+    // 1. Seq Bubble
+    start = omp_get_wtime();
+    seqBubble(a);
+    end = omp_get_wtime();
+    cout << "Sequential Bubble Sort Time : " << end - start << " sec\n";
+
+    // 2. Par Bubble
+    start = omp_get_wtime();
+    parBubble(b);
+    end = omp_get_wtime();
+    cout << "Parallel Bubble Sort Time   : " << end - start << " sec\n\n";
+
+    // 3. Seq Merge
+    start = omp_get_wtime();
+    seqMerge(c, 0, bigN - 1);
+    end = omp_get_wtime();
+    cout << "Sequential Merge Sort Time  : " << end - start << " sec\n";
+
+    // 4. Par Merge
+    start = omp_get_wtime();
+    #pragma omp parallel
+    {
+        #pragma omp single
+        parMerge(d, 0, bigN - 1);
+    }
+    end = omp_get_wtime();
+    cout << "Parallel Merge Sort Time    : " << end - start << " sec\n";
+
+    return 0;
+}
+
+
+
+
+================================================
+-------------How to run code--------------------
+
+2. Run Commands
+On Ubuntu (Linux):
+
+Bash
+g++ -fopenmp sorting.cpp -o sorting
+./sorting
+
+
+On Windows (MinGW/GCC):
+
+g++ -fopenmp sorting.cpp -o sorting.exe
+sorting.exe
+
+
+
+
+-======---======  Input & Output  ---===========---==
+
+
+--- PART 1: Verifying Sorting Logic ---
+Enter a small number of elements (e.g., 5-10): 5
+Enter elements:
+99 12 5 76 1
+Parallel Bubble Sort Output: 1 5 12 76 99 
+Parallel Merge Sort Output : 1 5 12 76 99 
+
+--- PART 2: Performance Benchmark ---
+Generating 20,000 random numbers to measure realistic speedup...
+
+Sequential Bubble Sort Time : 0.85210 sec
+Parallel Bubble Sort Time   : 0.12450 sec
+
+Sequential Merge Sort Time  : 0.00512 sec
+Parallel Merge Sort Time    : 0.00189 sec

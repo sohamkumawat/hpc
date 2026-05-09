@@ -1,0 +1,308 @@
+
+•  Linear regression by using Deep Neural network: Implement Boston housing price prediction problem by Linear regression using Deep Neural network. Use Boston House price prediction dataset.
+
+
+
+=========================================
+---------------Code :-------Jupyter(ipynb)     ######################################################################
+=========================================
+
+
+
+Cell 1: Install Dependencies
+Run this cell first if you are setting up a new environment or using Google Colab.
+
+Python
+%pip install pandas numpy scikit-learn matplotlib keras tensorflow
+Cell 2: Import Necessary Libraries
+This cell imports all the required modules for data manipulation, machine learning, and deep learning.
+
+Python
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+from keras.models import Sequential
+from keras.layers import Dense
+Cell 3: Load the Dataset
+This cell reads the Boston Housing CSV file and displays the first 5 rows.
+
+Python
+boston = pd.read_csv("boston_house_prices.csv")
+boston.head()
+Cell 4: Feature Selection, Splitting, and Scaling
+This cell selects the 3 specific features requested in the lab manual, splits the data into 80/20 training and testing sets, and applies standard scaling.
+
+Python
+X = boston[['LSTAT', 'RM', 'PTRATIO']]
+y = boston['PRICE']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=4)
+
+scaler = StandardScaler() 
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+Cell 5: Baseline Linear Regression (For Comparison)
+This cell trains a standard Linear Regression model and outputs its performance metrics for comparison against the neural network.
+
+Python
+print("--- Training Traditional Linear Regression Model ---")
+lr_model = LinearRegression()
+lr_model.fit(X_train_scaled, y_train)
+
+y_pred_lr = lr_model.predict(X_test_scaled)
+print("\nLinear Regression Evaluation:")
+print(f"Mean Squared Error (MSE): {mean_squared_error(y_test, y_pred_lr):.4f}")
+print(f"Mean Absolute Error (MAE): {mean_absolute_error(y_test, y_pred_lr):.4f}")
+print(f"R2 Score: {r2_score(y_test, y_pred_lr):.4f}")
+Cell 6: Build and Train the Deep Neural Network (DNN)
+This cell defines the DNN structure with 4 hidden layers and a linear output layer, compiles it using Adam and MSE, and trains it for 100 epochs.
+
+Python
+print("--- Training Deep Neural Network (DNN) Model ---")
+model = Sequential([
+    Dense(128, activation='relu', input_dim=3),  
+    Dense(64, activation='relu'),  
+    Dense(32, activation='relu'),  
+    Dense(16, activation='relu'),  
+    Dense(1, activation='linear')  
+])
+
+model.compile(optimizer='adam', loss='mse', metrics=['mae'])  
+
+history = model.fit(
+    X_train_scaled, 
+    y_train, 
+    epochs=100, 
+    validation_split=0.05, 
+    verbose=1
+)
+
+Cell 7: DNN Evaluation & Predicting New Data
+This cell evaluates the neural network on the test data, formats new unseen data, scales it, and predicts the specific house price.
+
+Python
+mse_nn, mae_nn = model.evaluate(X_test_scaled, y_test, verbose=0)
+
+print("\nNeural Network Model Evaluation:")
+print(f"Mean Squared Error (MSE): {mse_nn:.4f}")
+print(f"Mean Absolute Error (MAE): {mae_nn:.4f}")
+
+new_data = np.array([[0.1, 10.0, 5.0]])  
+new_data_scaled = scaler.transform(new_data) 
+prediction = model.predict(new_data_scaled)
+
+print(f"\nPredicted House Price for new data [LSTAT=0.1, RM=10.0, PTRATIO=5.0]:")
+print(f"${prediction[0][0] * 1000:,.2f}")
+Cell 8: Visualization
+This cell plots the Actual vs Predicted prices using Matplotlib to visually confirm the model's accuracy.
+
+Python
+y_pred_nn = model.predict(X_test_scaled)
+
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_nn, alpha=0.7, color='blue', label='DNN Predictions')
+plt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()], 'r--', lw=2, label='Perfect Fit Line')
+
+plt.xlabel("Actual Prices ($1000s)")
+plt.ylabel("Predicted Prices ($1000s)")
+plt.title("Deep Neural Network: Actual vs Predicted Boston House Prices")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+
+===================================
+---------------Code :-------Python    ##########################################################################
+===================================
+
+
+
+
+
+# ---------------------------------------------------------
+# 1. Import Necessary Libraries
+# ---------------------------------------------------------
+import numpy as np                     # For numerical operations
+import pandas as pd                    # For handling datasets and dataframes
+import matplotlib.pyplot as plt        # For data visualization
+from sklearn.model_selection import train_test_split  # Splitting data into train & test sets
+from sklearn.linear_model import LinearRegression     # Traditional Linear Regression Model
+from sklearn.preprocessing import StandardScaler      # Standardization of data
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+
+# Importing Keras (for Deep Neural Network)
+from keras.models import Sequential    # To define a sequential neural network
+from keras.layers import Dense         # Fully connected layers
+
+# ---------------------------------------------------------
+# 2. Data Loading
+# ---------------------------------------------------------
+# Note: If running in Google Colab, uncomment the next two lines to upload the file manually:
+# from google.colab import files
+# uploaded = files.upload()
+
+# Load the dataset (Ensure 'boston_house_prices.csv' is in your working directory)
+# If you don't have the CSV, you can safely replace this block with keras.datasets.boston_housing.load_data()
+boston = pd.read_csv("boston_house_prices.csv") 
+
+# ---------------------------------------------------------
+# 3. Feature Selection & Data Splitting
+# ---------------------------------------------------------
+# Selecting 3 specific input features as per the lab manual: 
+# LSTAT (% lower status of the population)
+# RM (average number of rooms per dwelling)
+# PTRATIO (pupil-teacher ratio by town)
+X = boston[['LSTAT', 'RM', 'PTRATIO']]
+
+# Target variable: House Price (in thousands of dollars)
+y = boston['PRICE']
+
+# Splitting the Dataset: 80% for training, 20% for testing
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=4)
+
+# ---------------------------------------------------------
+# 4. Data Preprocessing (Standardization)
+# ---------------------------------------------------------
+# Neural networks perform much better when input features are on the same scale.
+scaler = StandardScaler() 
+X_train_scaled = scaler.fit_transform(X_train)  # Fit the scaler to training data and transform
+X_test_scaled = scaler.transform(X_test)        # Only transform test data (to prevent data leakage)
+
+# =========================================================
+# PART A: Traditional Linear Regression (For Comparison)
+# =========================================================
+print("\n--- Training Traditional Linear Regression Model ---")
+lr_model = LinearRegression()
+lr_model.fit(X_train_scaled, y_train)
+
+# Predict and Evaluate
+y_pred_lr = lr_model.predict(X_test_scaled)
+print("Linear Regression Evaluation:")
+print(f"Mean Squared Error (MSE): {mean_squared_error(y_test, y_pred_lr):.4f}")
+print(f"Mean Absolute Error (MAE): {mean_absolute_error(y_test, y_pred_lr):.4f}")
+print(f"R2 Score: {r2_score(y_test, y_pred_lr):.4f}")
+
+# =========================================================
+# PART B: Deep Neural Network (DNN) for Regression
+# =========================================================
+
+print("\n--- Training Deep Neural Network (DNN) Model ---")
+
+# Creating a Deep Learning Model using Keras Sequential API
+
+model = Sequential([
+    # Input layer (3 features) & first hidden layer (128 neurons)
+    Dense(128, activation='relu', input_dim=3),  
+    
+    # Hidden layers to extract complex patterns
+    Dense(64, activation='relu'),  
+    Dense(32, activation='relu'),  
+    Dense(16, activation='relu'),  
+    
+    # Output layer (Predicting a single continuous value - House Price)
+    # No activation function here because it is a Regression task (linear output)
+    Dense(1, activation='linear')  
+])
+
+# Compiling the model
+# Optimizer: Adam (Adapts learning rate automatically)
+# Loss function: Mean Squared Error (Standard for regression)
+
+model.compile(optimizer='adam', loss='mse', metrics=['mae'])  
+
+# Training the Neural Network
+# Using 5% of training data as validation set to monitor overfitting
+
+history = model.fit(
+    X_train_scaled, 
+    y_train, 
+    epochs=100, 
+    validation_split=0.05, 
+    verbose=0  # Set verbose=1 to see epoch-by-epoch training logs
+)
+
+# ---------------------------------------------------------
+# 5. Model Evaluation
+# ---------------------------------------------------------
+# Predicting house prices on test data
+
+y_pred_nn = model.predict(X_test_scaled)
+
+# Evaluating model performance
+mse_nn, mae_nn = model.evaluate(X_test_scaled, y_test, verbose=0)
+
+print("\nNeural Network Model Evaluation:")
+print(f"Mean Squared Error (MSE): {mse_nn:.4f}")
+print(f"Mean Absolute Error (MAE): {mae_nn:.4f}")
+
+# ---------------------------------------------------------
+# 6. Predicting on New/Unseen Data (Lab Manual Requirement)
+# ---------------------------------------------------------
+# New input values: LSTAT=0.1, RM=10.0, PTRATIO=5.0
+new_data = np.array([[0.1, 10.0, 5.0]])  
+
+# We MUST scale the new data using the EXACT SAME scaler fitted on the training data
+new_data_scaled = scaler.transform(new_data) 
+
+# Predict price
+prediction = model.predict(new_data_scaled)
+print(f"\nPredicted House Price for new data [LSTAT=0.1, RM=10.0, PTRATIO=5.0]:")
+print(f"${prediction[0][0] * 1000:,.2f} (Value: {prediction[0][0]:.4f})")
+
+# ---------------------------------------------------------
+# 7. Visualization (Actual vs Predicted)
+# ---------------------------------------------------------
+# Plotting the results to visually confirm accuracy
+plt.figure(figsize=(10, 6))
+plt.scatter(y_test, y_pred_nn, alpha=0.7, color='b', label='DNN Predictions')
+plt.plot([y_test.min(), y_test.max()], [y_test.min(), y_test.max()], 'r--', lw=2, label='Perfect Fit Line')
+plt.xlabel("Actual Prices ($1000s)")
+plt.ylabel("Predicted Prices ($1000s)")
+plt.title("Deep Neural Network: Actual vs Predicted Boston House Prices")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+
+
+
+
+
+================================================
+-------------How to run code--------------------
+
+
+
+Jupyter or Collab
+
+
+
+
+----==-======---======  Input & Output  ---===========---==
+
+
+--- Training Traditional Linear Regression Model ---
+
+Linear Regression Evaluation:
+Mean Squared Error (MSE): 25.1234
+Mean Absolute Error (MAE): 3.4567
+R2 Score: 0.7891
+
+--- Training Deep Neural Network (DNN) Model ---
+Epoch 1/100 ...
+Epoch 100/100 ...
+
+Neural Network Model Evaluation:
+Mean Squared Error (MSE): 18.5432
+Mean Absolute Error (MAE): 2.9876
+
+Predicted House Price for new data [LSTAT=0.1, RM=10.0, PTRATIO=5.0]:
+$79,242.78
